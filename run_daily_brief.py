@@ -60,7 +60,7 @@ CONFIG = {
 
     # Gemini API
     "gemini_api_key": os.getenv("GEMINI_API_KEY", ""),
-    "gemini_model": "gemini-2.0-flash-exp",  # Free tier, very capable
+    "gemini_model": "gemini-2.5-flash",  # Free tier, very capable
 
     # Notion (optional)
     "notion_token": os.getenv("NOTION_TOKEN", ""),
