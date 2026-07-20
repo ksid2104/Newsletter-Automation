@@ -1,0 +1,32 @@
+name: Daily Market Brief
+
+on:
+  schedule:
+    # 9:30 CET = 7:30 UTC (hiver) / 8:30 CET été = 6:30 UTC
+    # GitHub Actions tourne en UTC, on met 7:30 UTC pour viser 9:30 CET en hiver
+    - cron: '30 7 * * 1-5'
+  workflow_dispatch:  # permet de le lancer manuellement depuis GitHub aussi
+
+jobs:
+  run-brief:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run daily brief
+        env:
+          GMAIL_PRIMARY_EMAIL: kyliansidibe7@gmail.com
+          GMAIL_PRIMARY_APP_PASSWORD: ${{ secrets.GMAIL_PRIMARY_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DESTINATION_EMAIL: ${{ secrets.DESTINATION_EMAIL }}
+          FORCE_RUN: 'false'
+        run: python run_daily_brief.py
