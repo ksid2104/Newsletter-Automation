@@ -20,6 +20,7 @@ import smtplib
 import imaplib
 import email
 import json
+import time
 import logging
 from email.message import EmailMessage
 from email.header import decode_header
@@ -60,7 +61,7 @@ CONFIG = {
 
     # Gemini API
     "gemini_api_key": os.getenv("GEMINI_API_KEY", ""),
-    "gemini_model": "gemini-2.5-pro",  # Free tier, best quality
+    "gemini_model": "gemini-2.5-flash",  # Free tier: much higher quota than 2.5-pro
 
     # Notion (optional)
     "notion_token": os.getenv("NOTION_TOKEN", ""),
@@ -329,7 +330,10 @@ Liste les newsletters effectivement extraites (subject, sender, date). Format co
 Les 3 messages les plus importants. Format : **titre punchy en gras** (1 ligne) + 3-4 phrases qui expliquent ET donnent l'angle d'analyse. PAS de résumé neutre — chaque takeaway doit avoir une thèse.
 
 ## 📚 Contexte : les termes expliqués
-TOUS les termes techniques/jargon qui apparaissent dans le brief, expliqués clairement. Format : **Terme** = définition + analogie simple si possible. Ne suppose pas que Kylian connaît les termes obscurs (high-bandwidth memory, fiscal dominance, dependency ratio, etc.) même s'il a un bon niveau.
+SÉLECTIF, pas exhaustif. Choisis au maximum 6-8 termes — uniquement ceux qui sont VRAIMENT nécessaires pour comprendre les Top 3 Takeaways et les sections Macro/Corporate/Sectors. Si une newsletter contient beaucoup de jargon technique mineur (ex : outils SaaS internes, métriques marketing précises, noms de produits) qui n'est pas central à l'analyse, ignore-le — ce n'est pas la mission de cette section de tout glosser. Priorise les concepts financiers/macro/stratégiques sur le jargon produit/tech de surface.
+Format : chaque terme sur SA PROPRE LIGNE commençant par "- " (tiret + espace), jamais plusieurs termes sur la même ligne. Exemple :
+- **Terme 1** = définition claire et courte.
+- **Terme 2** = définition claire et courte.
 
 ## 🌍 Macro & Policy
 Prose narrative (pas de bullets). Sois précis : nomme les acteurs (Powell, Lagarde, Goodhart, le Trésor américain...), cite les chiffres exacts, raconte la séquence des événements. Connecte au contexte macro de fond ci-dessus.
@@ -417,10 +421,11 @@ Note ce qui rend ce passage bon : présentation de la source avec autorité, th�
 # CONSIGNES FINALES
 
 - Rédige tout en **français** (sauf termes techniques anglais standards : M&A, deal flow, supply chain, etc.)
-- Format **Markdown standard**
+- Format **Markdown standard**. Pour TOUTE liste à puces dans le brief (Contexte, Sources, Key Figures, Signal/Noise), utilise IMPÉRATIVEMENT "- " (tiret + espace) en début de ligne, un élément par ligne. N'utilise JAMAIS "* " pour les puces.
+- **Ne commence PAS par une salutation ou une phrase d'introduction** ("Bonjour Kylian", "J'espère que tu as passé un bon week-end", etc.). Commence directement par "## 📰 Sources du Brief".
 - Si tu cites une newsletter, attribue : "Selon Unhedged...", "Aktionnaire rapporte que..."
 - Si une info est ambiguë ou non confirmée, dis-le
-- Si tu n'as qu'une seule newsletter ce jour-là, fais un brief court mais profond, ne meuble pas
+- Si tu n'as qu'une seule newsletter ce jour-là (ou une source à faible densité macro/finance comme TLDR), fais un brief court mais profond sur ce qu'elle contient vraiment d'utile — ne meuble jamais avec un glossaire exhaustif pour donner une impression de longueur
 - Ne mentionne jamais que tu es une IA, Gemini, ou un modèle. Tu es **l'analyste qui écrit pour Kylian.**
 
 Génère le brief maintenant."""
@@ -456,9 +461,20 @@ def analyze_with_gemini(newsletters: list) -> str:
     }
 
     log.info(f"Calling Gemini API ({CONFIG['gemini_model']})...")
-    response = requests.post(url, headers=headers, json=payload, timeout=120)
 
-    if response.status_code != 200:
+    max_retries = 3
+    for attempt in range(1, max_retries + 1):
+        response = requests.post(url, headers=headers, json=payload, timeout=120)
+
+        if response.status_code == 200:
+            break
+
+        if response.status_code == 429 and attempt < max_retries:
+            wait_s = 20 * attempt  # 20s, then 40s
+            log.warning(f"Rate limited (429), attempt {attempt}/{max_retries}. Waiting {wait_s}s before retry...")
+            time.sleep(wait_s)
+            continue
+
         log.error(f"Gemini API error {response.status_code}: {response.text}")
         raise RuntimeError(f"Gemini API failed: {response.status_code}")
 
@@ -495,16 +511,17 @@ def markdown_to_html(md: str) -> str:
         html, flags=re.MULTILINE
     )
 
-    # Lists
+    # Lists (handles both "- " and "* " bullet markers)
     lines = html.split("\n")
     out = []
     in_list = False
     for line in lines:
-        if line.startswith("- "):
+        stripped = line.strip()
+        if stripped.startswith("- ") or stripped.startswith("* "):
             if not in_list:
                 out.append("<ul>")
                 in_list = True
-            out.append(f"<li>{line[2:]}</li>")
+            out.append(f"<li>{stripped[2:]}</li>")
         else:
             if in_list:
                 out.append("</ul>")
