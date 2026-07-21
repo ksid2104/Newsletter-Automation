@@ -333,6 +333,7 @@ Prose narrative (pas de bullets). Sois précis : nomme les acteurs (Powell, Laga
 Termine par : > 💡 **Analyst Lens :** [un angle d'analyste senior. PAS un format figé à 3 points numérotés — donne autant de conséquences que la situation en justifie réellement (parfois 1 conséquence tranchante vaut mieux que 3 génériques). Si pertinent, indique aussi ce qui invaliderait cette lecture.]
 
 ## 💼 Corporate & Deal Flow
+**Section optionnelle** : inclus-la UNIQUEMENT si au moins une newsletter du jour contient un vrai sujet corporate (deal M&A, IPO, levée de fonds, restructuration, gouvernance, nomination stratégique). Si rien de pertinent, ne mets pas cette section du tout — ni le titre, ni un contenu creux pour la remplir. Un brief plus court mais qui ne dit que des choses utiles vaut mieux qu'un brief complet avec du remplissage.
 M&A, IPOs, levées, restructurations, gouvernance. Prose narrative. Si tu parles d'un deal, donne le rationnel stratégique ET l'angle financier (multiple, structure, financement), en déroulant le raisonnement plutôt qu'en listant des faits.
 Termine par : > 💡 **Analyst Lens :** [angle d'analyste — aussi tranchant que la situation le permet, pas un remplissage à 3 points. Pourquoi un coverage analyst regarderait ça, ce que ça dit du secteur, ce que ça implique pour les comparables.]
 
